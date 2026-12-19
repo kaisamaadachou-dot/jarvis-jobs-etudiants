@@ -6,5 +6,6 @@
     "Boutique": ["vendeur","vendeuse","vente","conseiller de vente","conseillère de vente","boutique","employé polyvalent","employée polyvalente","mise en rayon"],
     "Communication": ["communication","réseaux sociaux","community manager","création de contenu","social media","marketing digital"]
   },
-  "limite": 25
+  "limite": 25,
+  "employeursExclus": ["Institut F2I"]
 }

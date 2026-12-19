@@ -85,3 +85,15 @@ test('Un seul endroit peut envoyer un mail : le bouton, après confirmation et l
   const chercher = app.slice(app.indexOf('function chercher'), app.indexOf('function envoisDuJour_'));
   assert.doesNotMatch(chercher, /sendEmail|envoyerCochees/);
 });
+
+test('Lit les lieux au format HelloWork sans prendre le nom d’une école pour un lieu', () => {
+  const html = `<table><tr><td><a href="https://emails.hellowork.com/clic/1">Chargé·e de Communication Digitale H/F</a></td></tr>
+    <tr><td>IFAG Paris</td></tr><tr><td>Paris 11e - 75</td></tr>
+    <tr><td><a href="https://emails.hellowork.com/clic/2">Chef de projet communication H/F</a></td></tr>
+    <tr><td>Conforama France SA</td></tr><tr><td>Lognes - 77</td></tr></table>`;
+  const [a, b] = JSON.parse(JSON.stringify(ctx.extraireOffres(html, 'HelloWork')));
+  assert.equal(a.entreprise, 'IFAG Paris');
+  assert.equal(a.lieu, 'Paris 11e - 75');
+  assert.equal(a.departement, '75');
+  assert.equal(b.departement, '77');
+});

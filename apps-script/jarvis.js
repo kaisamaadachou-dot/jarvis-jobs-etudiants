@@ -49,7 +49,8 @@ const JARVIS_COLS = ['Découverte', 'Source', 'Poste', 'Entreprise', 'Lieu', 'Se
 
 const TEXTE_IGNORE = /^(voir|postuler|candidater|se d[ée]sabonner|d[ée]sabonnement|modifier|g[ée]rer|param|confidentialit|aide|conditions|mentions|plus d.offres|toutes les offres|t[ée]l[ée]charger|ouvrir|cliquez|en savoir|unsubscribe|view|see|apply|manage|privacy|help|terms)/i;
 const LIEN_IGNORE = /unsubscribe|desabonn|désabonn|preferences|settings|parametres|privacy|confidentialite|\/help|\/aide|apps\.apple|play\.google|facebook\.com|twitter\.com|\/\/x\.com|instagram\.com|youtube\.com|tiktok\.com|mailto:/i;
-const LIEU_PROBABLE = /\b\d{5}\b|\(\d{2}\)|paris|[iî]le-de-france|hauts-de-seine|seine|val-d|essonne|yvelines|cedex|france|distance|t[ée]l[ée]travail/i;
+const LIEU_SUR = /\b\d{5}\b|\(\d{2}\)|\s[-–]\s\d{2}$|^[iî]le-de-france$/i;
+const LIEU_PROBABLE =/\b\d{5}\b|\(\d{2}\)|paris|[iî]le-de-france|hauts-de-seine|seine|val-d|essonne|yvelines|cedex|france|distance|t[ée]l[ée]travail/i;
 
 // ---------- Lecture des alertes (fonctions pures, testées hors ligne) ----------
 
@@ -80,7 +81,7 @@ function departementDe_(lieu) {
   const t = String(lieu || '');
   let m = t.match(/\b(\d{5})\b/);
   if (m) return m[1].slice(0, 2);
-  m = t.match(/\((\d{2})\)/);
+  m = t.match(/\((\d{2})\)/) || t.match(/\s[-–]\s(\d{2})$/);
   if (m) return m[1];
   return /\bparis\b/i.test(t) ? '75' : null;
 }
@@ -101,7 +102,9 @@ function extraireOffres(html, source) {
       || TEXTE_IGNORE.test(titre) || /^https?:|@/.test(titre)) continue;
     const suite = htmlEnLignes_(html.slice(re.lastIndex, re.lastIndex + 1500))
       .filter(l => l !== titre && l.length <= 120 && !TEXTE_IGNORE.test(l)).slice(0, 4);
-    const lieu = suite.find(l => LIEU_PROBABLE.test(l)) || null;
+    // Un lieu avec code postal ou département (« Paris 11e - 75 », « Nanterre (92) ») passe avant
+    // une simple mention de ville, qui peut être le nom de l'employeur (« IFAG Paris »).
+    const lieu = suite.find(l => LIEU_SUR.test(l)) || suite.find(l => LIEU_PROBABLE.test(l)) || null;
     const entreprise = suite.find(l => l !== lieu) || null;
     const cle = titre.toLowerCase() + '|' + entreprise;
     if (vus.has(lien) || vus.has(cle)) continue;
@@ -205,8 +208,10 @@ function chercher() {
     for (const t of threads)
       for (const msg of t.getMessages()) brutes.push(...extraireOffres(msg.getBody(), sourceDe_(msg.getFrom())));
     const sh = offres_();
-    const ids = lireLignes_(sh).map(r => r[col_('ID')]).filter(String);
-    const rapport = fabriquerRapport(classer(brutes, PROFIL), ids, 500);
+    // Déjà dans le tableau : même lien, ou même poste chez le même employeur.
+    const deja = lireLignes_(sh).flatMap(r => [r[col_('ID')],
+      norm(r[col_('Entreprise')]) ? `annonce:${norm(r[col_('Poste')])}|${norm(r[col_('Entreprise')])}` : '']).filter(String);
+    const rapport = fabriquerRapport(classer(brutes, PROFIL), deja, 500);
     const maintenant = new Date();
     const lignes = rapport.offres.map(o => [maintenant, o.source || '', o.poste, o.entreprise || '', o.lieu || '',
       o.categories.join(', '), o.raisons.join(', '), o.aConfirmer.join(' · '), o.lien, '', false, 'Nouvelle', o.id]);

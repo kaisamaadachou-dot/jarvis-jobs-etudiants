@@ -25,6 +25,9 @@ export function classer(offres, profil, now = Date.now()) {
   if (!Array.isArray(offres)) throw Error('Le fichier doit contenir un tableau JSON.');
   if (!Array.isArray(profil.departements) || !Number.isInteger(profil.limite) || profil.limite < 1)
     throw Error('Profil invalide : départements ou limite.');
+  if (profil.employeursExclus !== undefined && !Array.isArray(profil.employeursExclus))
+    throw Error('Profil invalide : employeursExclus doit être une liste.');
+  const exclus = (profil.employeursExclus ?? []).map(norm).filter(Boolean);
   const resultats = [];
   for (const o of offres) {
     if (!o || !validText(o.poste)) continue;
@@ -34,8 +37,12 @@ export function classer(offres, profil, now = Date.now()) {
     const poste = norm(o.poste), desc = norm(o.description);
     const contrat = norm(o.contrat), rythme = norm(o.rythme);
     const texte = [poste, contrat, rythme].join(' ');
-    if (['alternance','apprentissage','contrat de professionnalisation','stage','temps plein','35 h','35h','39 h','39h']
+    if (['alternance','alternant','alternante','apprentissage','apprenti','apprentie','contrat de professionnalisation',
+      'bts','titre professionnel','stage','stagiaire','temps plein','35 h','35h','39 h','39h']
       .some(term => includes(texte, term))) continue;
+    // Employeurs écartés (écoles qui publient des formations en alternance comme des offres, par exemple).
+    const employeur = norm([o.entreprise, o.lieu].filter(validText).join(' '));
+    if (exclus.some(e => includes(employeur, e))) continue;
     const dep = postal(o.departement, o.lieu);
     if (dep && !profil.departements.includes(dep)) continue;
     const metiers = Object.entries(profil.categories).map(([categorie, mots]) => {
@@ -52,8 +59,12 @@ export function classer(offres, profil, now = Date.now()) {
     if (!dep) aConfirmer.push('Lieu en Île-de-France non confirmé');
     if (!flexible || !validText(o.horaires)) aConfirmer.push('Horaires à confirmer');
     const parMail = o.modeCandidature === 'mail' && validText(o.preuveModeCandidature);
+    const entreprise = norm(o.entreprise);
     resultats.push({
-      ...link, poste:o.poste, entreprise:validText(o.entreprise),
+      ...link,
+      // Même annonce reçue avec des liens de suivi différents : même poste chez le même employeur.
+      cle:entreprise ? `annonce:${poste}|${entreprise}` : null,
+      poste:o.poste, entreprise:validText(o.entreprise),
       lieu:validText(o.lieu), departement:dep, contrat:validText(o.contrat),
       horaires:validText(o.horaires), source:validText(o.source),
       categories:metiers.map(x => x.categorie),
@@ -64,13 +75,18 @@ export function classer(offres, profil, now = Date.now()) {
     });
   }
   resultats.sort((a,b) => b.score-a.score || a.poste.localeCompare(b.poste,'fr'));
-  // Déduplication par lien, adaptée de job-alert-bot (licence MIT).
+  // Déduplication par lien (adaptée de job-alert-bot, licence MIT), puis par poste et employeur.
   const seen = new Set();
-  return resultats.filter(o => !seen.has(o.id) && Boolean(seen.add(o.id)));
+  return resultats.filter(o => {
+    if (seen.has(o.id) || (o.cle && seen.has(o.cle))) return false;
+    seen.add(o.id);
+    if (o.cle) seen.add(o.cle);
+    return true;
+  });
 }
 
 export function fabriquerRapport(resultats, historique, limite) {
   const existants = new Set(historique);
-  const offres = resultats.filter(o => !existants.has(o.id)).slice(0,limite);
-  return { envoi:false, offres, historique:[...existants,...offres.map(o => o.id)] };
+  const offres = resultats.filter(o => !existants.has(o.id) && !(o.cle && existants.has(o.cle))).slice(0,limite);
+  return { envoi:false, offres, historique:[...existants,...offres.flatMap(o => o.cle ? [o.id,o.cle] : [o.id])] };
 }

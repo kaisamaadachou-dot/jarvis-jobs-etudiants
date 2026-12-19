@@ -51,3 +51,33 @@ test('Historique conservé entre deux lancements réels de la CLI hors ligne', a
     assert.deepEqual(run().offres,[]);
   } finally { await rm(cwd,{recursive:true,force:true}); }
 });
+
+test('Écarte les employeurs exclus du profil, comme l’Institut F2I', () => {
+  const base = {poste:'Conseiller de vente H/F', lieu:'Paris - 75', departement:'75'};
+  const res = classer([
+    {...base, entreprise:'Institut F2I', lien:'https://example.com/f2i'},
+    {...base, entreprise:'INSTITUT F2I Paris', lien:'https://example.com/f2i-2'},
+    {...base, entreprise:'Boutique Exemple', lien:'https://example.com/boutique'}
+  ], profil);
+  assert.deepEqual(res.map(o => o.entreprise), ['Boutique Exemple']);
+  assert.throws(() => classer([], {...profil, employeursExclus:'Institut F2I'}), /employeursExclus/);
+});
+test('Écarte apprenti, alternant, BTS et stagiaire dans l’intitulé', () => {
+  const base = {entreprise:'Exemple', lieu:'Paris (75)', departement:'75'};
+  assert.deepEqual(classer([
+    {...base, poste:'Apprenti Chargé de Communication H/F', lien:'https://example.com/1'},
+    {...base, poste:'Alternant- Conseiller de Vente H/F', lien:'https://example.com/2'},
+    {...base, poste:'BTS MCO - Vendeur(se) conseil', lien:'https://example.com/3'},
+    {...base, poste:'Un(e) Stagiaire communication', lien:'https://example.com/4'}
+  ], profil), []);
+});
+test('Fusionne la même annonce reçue avec des liens de suivi différents, aussi entre deux passages', () => {
+  const offre = {poste:'Vendeur polyvalent H/F intérim', entreprise:'La Vie Claire', lieu:'Romainville (93)', departement:'93'};
+  const res = classer([1,2,3].map(n => ({...offre, lien:`https://fr.indeed.com/rc/clk?jk=abc&tk=${n}`})), profil);
+  assert.equal(res.length, 1);
+  const premier = fabriquerRapport(res, [], 25);
+  const autreLien = classer([{...offre, lien:'https://fr.indeed.com/rc/clk?jk=abc&tk=9'}], profil);
+  assert.equal(fabriquerRapport(autreLien, premier.historique, 25).offres.length, 0);
+  // Sans employeur connu, on ne fusionne pas deux annonces au même intitulé.
+  assert.equal(classer([1,2].map(n => ({poste:'Vendeur', departement:'75', lien:`https://example.com/${n}`})), profil).length, 2);
+});

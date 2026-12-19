@@ -43,7 +43,10 @@ const PROFIL = {
       "marketing digital"
     ]
   },
-  "limite": 25
+  "limite": 25,
+  "employeursExclus": [
+    "Institut F2I"
+  ]
 };
 
 // ---------- Moteur de tri (copie de src/tri.mjs) ----------
@@ -74,6 +77,9 @@ function classer(offres, profil, now = Date.now()) {
   if (!Array.isArray(offres)) throw Error('Le fichier doit contenir un tableau JSON.');
   if (!Array.isArray(profil.departements) || !Number.isInteger(profil.limite) || profil.limite < 1)
     throw Error('Profil invalide : départements ou limite.');
+  if (profil.employeursExclus !== undefined && !Array.isArray(profil.employeursExclus))
+    throw Error('Profil invalide : employeursExclus doit être une liste.');
+  const exclus = (profil.employeursExclus ?? []).map(norm).filter(Boolean);
   const resultats = [];
   for (const o of offres) {
     if (!o || !validText(o.poste)) continue;
@@ -83,8 +89,12 @@ function classer(offres, profil, now = Date.now()) {
     const poste = norm(o.poste), desc = norm(o.description);
     const contrat = norm(o.contrat), rythme = norm(o.rythme);
     const texte = [poste, contrat, rythme].join(' ');
-    if (['alternance','apprentissage','contrat de professionnalisation','stage','temps plein','35 h','35h','39 h','39h']
+    if (['alternance','alternant','alternante','apprentissage','apprenti','apprentie','contrat de professionnalisation',
+      'bts','titre professionnel','stage','stagiaire','temps plein','35 h','35h','39 h','39h']
       .some(term => includes(texte, term))) continue;
+    // Employeurs écartés (écoles qui publient des formations en alternance comme des offres, par exemple).
+    const employeur = norm([o.entreprise, o.lieu].filter(validText).join(' '));
+    if (exclus.some(e => includes(employeur, e))) continue;
     const dep = postal(o.departement, o.lieu);
     if (dep && !profil.departements.includes(dep)) continue;
     const metiers = Object.entries(profil.categories).map(([categorie, mots]) => {
@@ -101,8 +111,12 @@ function classer(offres, profil, now = Date.now()) {
     if (!dep) aConfirmer.push('Lieu en Île-de-France non confirmé');
     if (!flexible || !validText(o.horaires)) aConfirmer.push('Horaires à confirmer');
     const parMail = o.modeCandidature === 'mail' && validText(o.preuveModeCandidature);
+    const entreprise = norm(o.entreprise);
     resultats.push({
-      ...link, poste:o.poste, entreprise:validText(o.entreprise),
+      ...link,
+      // Même annonce reçue avec des liens de suivi différents : même poste chez le même employeur.
+      cle:entreprise ? `annonce:${poste}|${entreprise}` : null,
+      poste:o.poste, entreprise:validText(o.entreprise),
       lieu:validText(o.lieu), departement:dep, contrat:validText(o.contrat),
       horaires:validText(o.horaires), source:validText(o.source),
       categories:metiers.map(x => x.categorie),
@@ -113,15 +127,20 @@ function classer(offres, profil, now = Date.now()) {
     });
   }
   resultats.sort((a,b) => b.score-a.score || a.poste.localeCompare(b.poste,'fr'));
-  // Déduplication par lien, adaptée de job-alert-bot (licence MIT).
+  // Déduplication par lien (adaptée de job-alert-bot, licence MIT), puis par poste et employeur.
   const seen = new Set();
-  return resultats.filter(o => !seen.has(o.id) && Boolean(seen.add(o.id)));
+  return resultats.filter(o => {
+    if (seen.has(o.id) || (o.cle && seen.has(o.cle))) return false;
+    seen.add(o.id);
+    if (o.cle) seen.add(o.cle);
+    return true;
+  });
 }
 
 function fabriquerRapport(resultats, historique, limite) {
   const existants = new Set(historique);
-  const offres = resultats.filter(o => !existants.has(o.id)).slice(0,limite);
-  return { envoi:false, offres, historique:[...existants,...offres.map(o => o.id)] };
+  const offres = resultats.filter(o => !existants.has(o.id) && !(o.cle && existants.has(o.cle))).slice(0,limite);
+  return { envoi:false, offres, historique:[...existants,...offres.flatMap(o => o.cle ? [o.id,o.cle] : [o.id])] };
 }
 
 // ===================================================================
@@ -175,7 +194,8 @@ const JARVIS_COLS = ['Découverte', 'Source', 'Poste', 'Entreprise', 'Lieu', 'Se
 
 const TEXTE_IGNORE = /^(voir|postuler|candidater|se d[ée]sabonner|d[ée]sabonnement|modifier|g[ée]rer|param|confidentialit|aide|conditions|mentions|plus d.offres|toutes les offres|t[ée]l[ée]charger|ouvrir|cliquez|en savoir|unsubscribe|view|see|apply|manage|privacy|help|terms)/i;
 const LIEN_IGNORE = /unsubscribe|desabonn|désabonn|preferences|settings|parametres|privacy|confidentialite|\/help|\/aide|apps\.apple|play\.google|facebook\.com|twitter\.com|\/\/x\.com|instagram\.com|youtube\.com|tiktok\.com|mailto:/i;
-const LIEU_PROBABLE = /\b\d{5}\b|\(\d{2}\)|paris|[iî]le-de-france|hauts-de-seine|seine|val-d|essonne|yvelines|cedex|france|distance|t[ée]l[ée]travail/i;
+const LIEU_SUR = /\b\d{5}\b|\(\d{2}\)|\s[-–]\s\d{2}$|^[iî]le-de-france$/i;
+const LIEU_PROBABLE =/\b\d{5}\b|\(\d{2}\)|paris|[iî]le-de-france|hauts-de-seine|seine|val-d|essonne|yvelines|cedex|france|distance|t[ée]l[ée]travail/i;
 
 // ---------- Lecture des alertes (fonctions pures, testées hors ligne) ----------
 
@@ -206,7 +226,7 @@ function departementDe_(lieu) {
   const t = String(lieu || '');
   let m = t.match(/\b(\d{5})\b/);
   if (m) return m[1].slice(0, 2);
-  m = t.match(/\((\d{2})\)/);
+  m = t.match(/\((\d{2})\)/) || t.match(/\s[-–]\s(\d{2})$/);
   if (m) return m[1];
   return /\bparis\b/i.test(t) ? '75' : null;
 }
@@ -227,7 +247,9 @@ function extraireOffres(html, source) {
       || TEXTE_IGNORE.test(titre) || /^https?:|@/.test(titre)) continue;
     const suite = htmlEnLignes_(html.slice(re.lastIndex, re.lastIndex + 1500))
       .filter(l => l !== titre && l.length <= 120 && !TEXTE_IGNORE.test(l)).slice(0, 4);
-    const lieu = suite.find(l => LIEU_PROBABLE.test(l)) || null;
+    // Un lieu avec code postal ou département (« Paris 11e - 75 », « Nanterre (92) ») passe avant
+    // une simple mention de ville, qui peut être le nom de l'employeur (« IFAG Paris »).
+    const lieu = suite.find(l => LIEU_SUR.test(l)) || suite.find(l => LIEU_PROBABLE.test(l)) || null;
     const entreprise = suite.find(l => l !== lieu) || null;
     const cle = titre.toLowerCase() + '|' + entreprise;
     if (vus.has(lien) || vus.has(cle)) continue;
@@ -331,8 +353,10 @@ function chercher() {
     for (const t of threads)
       for (const msg of t.getMessages()) brutes.push(...extraireOffres(msg.getBody(), sourceDe_(msg.getFrom())));
     const sh = offres_();
-    const ids = lireLignes_(sh).map(r => r[col_('ID')]).filter(String);
-    const rapport = fabriquerRapport(classer(brutes, PROFIL), ids, 500);
+    // Déjà dans le tableau : même lien, ou même poste chez le même employeur.
+    const deja = lireLignes_(sh).flatMap(r => [r[col_('ID')],
+      norm(r[col_('Entreprise')]) ? `annonce:${norm(r[col_('Poste')])}|${norm(r[col_('Entreprise')])}` : '']).filter(String);
+    const rapport = fabriquerRapport(classer(brutes, PROFIL), deja, 500);
     const maintenant = new Date();
     const lignes = rapport.offres.map(o => [maintenant, o.source || '', o.poste, o.entreprise || '', o.lieu || '',
       o.categories.join(', '), o.raisons.join(', '), o.aConfirmer.join(' · '), o.lien, '', false, 'Nouvelle', o.id]);
