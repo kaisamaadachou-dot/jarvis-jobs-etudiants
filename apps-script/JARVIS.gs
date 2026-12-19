@@ -45,7 +45,16 @@ const PROFIL = {
   },
   "limite": 25,
   "employeursExclus": [
-    "Institut F2I"
+    "Institut F2I",
+    "ED'UP Business School",
+    "IFAE",
+    "IFAG",
+    "Prisma Academy",
+    "APOLLON Management du sport",
+    "INIM",
+    "INTED Group",
+    "LiveMentor",
+    "OPCO"
   ]
 };
 

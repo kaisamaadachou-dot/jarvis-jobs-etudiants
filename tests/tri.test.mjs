@@ -81,3 +81,11 @@ test('Fusionne la même annonce reçue avec des liens de suivi différents, auss
   // Sans employeur connu, on ne fusionne pas deux annonces au même intitulé.
   assert.equal(classer([1,2].map(n => ({poste:'Vendeur', departement:'75', lien:`https://example.com/${n}`})), profil).length, 2);
 });
+test('Écarte les écoles de la liste, quelle que soit l’écriture du nom', () => {
+  const base = {poste:'Conseiller de vente H/F', departement:'75'};
+  const ecoles = ['ED\'UP BUSINESS SCHOOL','IFAE Business & Marketing','Prisma Academy','APOLLON - Management du sport','INIM','INTED GROUP (IEG)','LIVEMENTOR','OPCO MOBILITES'];
+  assert.deepEqual(classer(ecoles.map((e,i) => ({...base, entreprise:e, lien:`https://example.com/${i}`})), profil), []);
+  // Nom d'école lu à la place du lieu par erreur : écartée aussi.
+  assert.deepEqual(classer([{...base, entreprise:'Paris 11e - 75', lieu:'IFAG Paris', lien:'https://example.com/ifag'}], profil), []);
+  assert.equal(classer([{...base, entreprise:'RABONI IDF', lien:'https://example.com/ok'}], profil).length, 1);
+});
