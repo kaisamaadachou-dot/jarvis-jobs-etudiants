@@ -13,6 +13,25 @@ Elle utilise le même moteur de tri que la CLI (`src/tri.mjs`). Tu importes un f
 
 Code de l’appli : `app/`. Icônes régénérables avec `node tools/icones.mjs`.
 
+## Recherche auto et envoi en un clic (Google Sheets)
+
+`apps-script/JARVIS.gs` fait tourner JARVIS dans un Google Sheets, sur ton compte Google, même PC éteint :
+
+- **🔎 Chercher** : lit tes alertes emploi Gmail (Indeed, HelloWork, France Travail, LinkedIn, Welcome to the Jungle, StudentJob, Jobteaser, Jobaviz) des 7 derniers jours, les trie avec le même moteur (`src/tri.mjs`) et ajoute les nouvelles offres dans l’onglet **Offres**. Chaque alerte lue reçoit le libellé Gmail `JARVIS-traite`.
+- **🚀 Envoyer les candidatures cochées** : pour chaque ligne cochée dont tu as rempli l’**Email recruteur** (seulement si l’annonce donne une adresse), affiche la liste, demande confirmation, puis envoie le mail avec le CV du bon secteur, pris dans ton Drive. Limite par jour, journal dans l’onglet **Journal**, jamais deux fois la même offre.
+- **⏰ Recherche auto** à 8 h, 13 h et 19 h (heure de Paris), désactivée tant que tu ne l’actives pas. **⏸ Tout arrêter** coupe la recherche auto et bloque les envois.
+
+Rien n’est envoyé sans ton clic et ta confirmation. Les offres sans adresse e-mail se postulent via le lien de l’annonce.
+
+**Installation (une fois)**
+1. Crée un Google Sheets vide (sheets.new), puis menu **Extensions › Apps Script**.
+2. Remplace le contenu de `Code.gs` par celui de `apps-script/JARVIS.gs`.
+3. Ajoute un fichier `Config.gs` (bouton **+** › Script) à partir de `apps-script/Config.exemple.gs`, rempli avec tes infos. Ne le publie pas.
+4. Mets tes CV en PDF dans un dossier Google Drive (par défaut `JARVIS CV`), avec les noms indiqués dans `Config.gs`.
+5. Enregistre, recharge le Google Sheets : le menu **JARVIS** apparaît. Au premier clic, Google te demande d’autoriser l’accès à Gmail, Drive et au tableur : c’est ton propre script, sur ton compte.
+
+Après une modification de `src/tri.mjs`, `profil.json` ou `apps-script/jarvis.js`, regénère le fichier avec `node tools/apps-script.mjs`, puis recolle-le dans Apps Script. Limite connue : la lecture des alertes repose sur la mise en page de leurs e-mails, à ajuster avec de vraies alertes.
+
 ## Démarrer sur Windows
 
 Avec Node.js 20 ou plus récent, extrais le ZIP puis ouvre le dossier dans PowerShell :
