@@ -1,0 +1,1 @@
+{"name":"jarvis-jobs-etudiants","version":"0.2.0","private":true,"type":"module","engines":{"node":">=20"},"scripts":{"demo":"node src/cli.mjs --demo","test":"node --test"}}

@@ -1,0 +1,8 @@
+[
+  {"poste":"Agent d’accueil événementiel","entreprise":"Salon Exemple","lieu":"Paris 75015","contrat":"Mission ponctuelle","horaires":"Samedi 14 h–20 h","modeCandidature":"formulaire","lien":"https://example.com/evenement","source":"Données fictives"},
+  {"poste":"Conseillère de vente en boutique","entreprise":"Boutique Exemple","lieu":"Saint-Denis 93200","contrat":"CDD","rythme":"Temps partiel","horaires":"Samedi et dimanche","modeCandidature":"mail","preuveModeCandidature":"Texte fictif : candidature par courriel explicitement indiquée dans l’annonce.","lien":"https://example.com/vente","source":"Données fictives"},
+  {"poste":"Assistant communication","entreprise":"Agence Exemple","lieu":"Malakoff 92240","contrat":"CDD","description":"Création de contenu et réseaux sociaux","lien":"https://example.com/communication","source":"Données fictives"},
+  {"poste":"Conseillère de vente en boutique","entreprise":"Boutique Exemple","lieu":"Saint-Denis 93200","contrat":"CDD","rythme":"Temps partiel","horaires":"Samedi et dimanche","lien":"https://example.com/vente?utm_source=alerte","source":"Données fictives"},
+  {"poste":"Alternance communication digitale","lieu":"Paris 75001","contrat":"Apprentissage","lien":"https://example.com/alternance","source":"Données fictives"},
+  {"poste":"Vendeur boutique","lieu":"Lille 59000","contrat":"CDD","lien":"https://example.com/hors-zone","source":"Données fictives"}
+]

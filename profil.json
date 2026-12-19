@@ -1,0 +1,10 @@
+{
+  "zone": "Île-de-France",
+  "departements": ["75","77","78","91","92","93","94","95"],
+  "categories": {
+    "Événementiel": ["événementiel","hôte d’accueil","hôtesse d’accueil","accueil événementiel","animation commerciale","salon professionnel","staff événementiel"],
+    "Boutique": ["vendeur","vendeuse","vente","conseiller de vente","conseillère de vente","boutique","employé polyvalent","employée polyvalente","mise en rayon"],
+    "Communication": ["communication","réseaux sociaux","community manager","création de contenu","social media","marketing digital"]
+  },
+  "limite": 25
+}
