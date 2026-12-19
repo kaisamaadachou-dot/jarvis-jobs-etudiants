@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>JARVIS · Jobs étudiants</title>
+  <meta name="description" content="Trie tes offres de jobs étudiants en Île-de-France.">
+  <meta name="theme-color" content="#0b1220">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="barre">
+    <div class="marque">
+      <img src="icons/icon-192.png" alt="" width="32" height="32">
+      <div>
+        <h1>JARVIS</h1>
+        <p>Jobs étudiants · Île-de-France</p>
+      </div>
+    </div>
+    <div class="actions-barre">
+      <button id="btn-installer" class="btn discret" hidden>Installer l'appli</button>
+      <button id="btn-importer" class="btn principal">Importer des offres</button>
+    </div>
+  </header>
+
+  <nav class="onglets" aria-label="Sections">
+    <button data-vue="nouvelle" aria-current="page">À voir <span class="compte" data-compte="nouvelle"></span></button>
+    <button data-vue="suivi">Suivi <span class="compte" data-compte="suivi"></span></button>
+    <button data-vue="ecartee">Écartées <span class="compte" data-compte="ecartee"></span></button>
+    <button data-vue="reglages">Réglages</button>
+  </nav>
+
+  <main id="contenu"></main>
+
+  <dialog id="dlg-import">
+    <form method="dialog" class="dlg">
+      <h2>Importer des offres</h2>
+      <p class="aide">Un fichier JSON au format de <code>exemples/offres-demo.json</code> : <code>poste</code> et <code>lien</code> HTTPS obligatoires. Les offres déjà vues ne reviennent pas.</p>
+      <label class="champ">Fichier(s) JSON
+        <input type="file" id="in-fichier" accept=".json,application/json" multiple>
+      </label>
+      <label class="champ">… ou colle le JSON ici
+        <textarea id="in-texte" rows="6" placeholder='[{"poste": "Vendeur", "lien": "https://…"}]'></textarea>
+      </label>
+      <p id="import-erreur" class="erreur" role="alert" hidden></p>
+      <div class="pied-dlg">
+        <button value="annuler" class="btn discret">Annuler</button>
+        <button id="btn-valider-import" value="ok" class="btn principal">Trier et ajouter</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

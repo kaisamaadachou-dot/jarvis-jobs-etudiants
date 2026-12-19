@@ -2,6 +2,17 @@
 
 Base modifiable pour chercher des jobs étudiants en Île-de-France : événementiel, boutique et communication, sans priorité imposée entre les trois. Le moteur traite des offres importées et produit une sélection expliquée. **Aucun CV, identifiant ni connecteur d’envoi n’est inclus.**
 
+## Appli PC et téléphone
+
+L’appli en ligne : https://kaisamaadachou-dot.github.io/jarvis-jobs-etudiants/
+
+- **PC** : ouvre le lien dans Chrome ou Edge, puis clique sur « Installer l’appli » (ou l’icône d’installation dans la barre d’adresse).
+- **Android** : ouvre le lien dans Chrome, menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».
+
+Elle utilise le même moteur de tri que la CLI (`src/tri.mjs`). Tu importes un fichier JSON ou tu colles des offres, et tu les marques « Intéressante », « J’ai postulé » ou « Écartée ». Les réglages se modifient dans l’appli. Tout reste sur l’appareil (stockage du navigateur) : rien n’est envoyé. Pour passer d’un appareil à l’autre, utilise « Exporter » puis « Restaurer une sauvegarde ». L’appli marche hors ligne et se met à jour toute seule après chaque `git push`.
+
+Code de l’appli : `app/`. Icônes régénérables avec `node tools/icones.mjs`.
+
 ## Démarrer sur Windows
 
 Avec Node.js 20 ou plus récent, extrais le ZIP puis ouvre le dossier dans PowerShell :
